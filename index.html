@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YASSER TECH TV</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',sans-serif;}
+body{background:#000;color:#fff;overflow-x:hidden}
+
+/* TOP BAR */
+.topbar{
+  position:fixed;top:0;left:0;width:100%;
+  background:rgba(0,0,0,.8);
+  display:flex;align-items:center;
+  padding:12px 20px;z-index:999;
+}
+.menu-btn{font-size:26px;cursor:pointer;margin-right:15px}
+.topbar h3{color:#ffc800}
+
+/* SIDEBAR */
+.sidebar{
+  position:fixed;top:0;left:-260px;width:260px;height:100%;
+  background:#111;padding:20px;transition:.3s;z-index:1000;
+}
+.sidebar.active{left:0}
+.sidebar a{
+  display:block;color:#fff;text-decoration:none;
+  padding:12px;border-bottom:1px solid #222;
+}
+.sidebar a:hover{background:#ffc800;color:#000}
+
+/* MAIN */
+#main{padding:90px 5%}
+
+/* GRID */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:20px}
+.card{background:#111;border-radius:15px;overflow:hidden}
+.card img{width:100%;height:260px;object-fit:cover}
+.card .info{padding:10px}
+.card a{display:block;margin-top:8px;background:#ffc800;color:#000;
+text-align:center;padding:8px;border-radius:20px;text-decoration:none}
+
+/* LIVE MATCH */
+.match{
+  background:#111;padding:15px;border-radius:10px;
+  display:flex;justify-content:space-between;align-items:center;
+}
+.live{color:#0f0;font-weight:bold}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar" id="sidebar">
+  <a href="#" onclick="showMovies()">🎬 Movies</a>
+  <a href="#" onclick="loadLive()">⚽ Live Football</a>
+</div>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="menu-btn" onclick="toggleMenu()">☰</div>
+  <h3>YASSER TECH TV</h3>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+
+  <!-- MOVIES -->
+  <div id="moviesSection">
+    <h2>Latest Movies</h2>
+    <div class="grid" id="moviesGrid"></div>
+  </div>
+
+  <!-- LIVE FOOTBALL -->
+  <div id="liveSection" style="display:none">
+    <h2>⚽ Live Football</h2>
+    <div id="liveMatches">Loading live matches...</div>
+  </div>
+
+</div>
+
+<script>
+const OMDB_KEY = "f6b681ff";
+const FOOTBALL_API_KEY = "dd0b1f710e97d9f2aee05855863dc2dc";
+
+/* MENU */
+function toggleMenu(){
+  document.getElementById("sidebar").classList.toggle("active");
+}
+function showMovies(){
+  toggleMenu();
+  document.getElementById("moviesSection").style.display="block";
+  document.getElementById("liveSection").style.display="none";
+}
+
+/* MOVIES */
+const latestMovies=[
+"Avatar","Top Gun Maverick","Spider Man No Way Home",
+"Black Panther Wakanda Forever","Thor Love and Thunder"
+];
+
+async function loadMovies(){
+  const grid=document.getElementById("moviesGrid");
+  grid.innerHTML="";
+  for(let t of latestMovies){
+    const r=await fetch(`https://www.omdbapi.com/?apikey=${OMDB_KEY}&t=${encodeURIComponent(t)}`);
+    const d=await r.json();
+    if(d.Response==="True"){
+      grid.innerHTML+=`
+      <div class="card">
+        <img src="${d.Poster}">
+        <div class="info">
+          <h4>${d.Title}</h4>
+          <a href="https://google.com/search?q=watch+${encodeURIComponent(d.Title)}" target="_blank">Watch</a>
+        </div>
+      </div>`;
+    }
+  }
+}
+loadMovies();
+
+/* LIVE FOOTBALL */
+async function loadLive(){
+  toggleMenu();
+  document.getElementById("moviesSection").style.display="none";
+  document.getElementById("liveSection").style.display="block";
+
+  const box=document.getElementById("liveMatches");
+  box.innerHTML="Loading...";
+
+  const url=`https://api-football-v1.p.rapidapi.com/v3/fixtures?live=all`;
+  const proxy=`https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`;
+
+  const res=await fetch(proxy,{
+    headers:{
+      "x-rapidapi-key":FOOTBALL_API_KEY,
+      "x-rapidapi-host":"api-football-v1.p.rapidapi.com"
+    }
+  });
+  const data=await res.json();
+
+  box.innerHTML="";
+  if(!data.response || data.response.length===0){
+    box.innerHTML="No live matches now";
+    return;
+  }
+
+  data.response.forEach(m=>{
+    box.innerHTML+=`
+    <div class="match">
+      <div>${m.teams.home.name} vs ${m.teams.away.name}</div>
+      <div class="live">${m.goals.home} - ${m.goals.away}</div>
+    </div>`;
+  });
+}
+</script>
+
+</body>
+    </html>
